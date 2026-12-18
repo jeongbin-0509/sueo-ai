@@ -1,4 +1,4 @@
-import {extractFeatures} from "./pose.mjs";
+import {extractFeatures} from "./pose.mjs?v=20261218-words2";
 const dictionary = word => "https://wis.seoul.go.kr/wfs/dhs/udr/signDictionary.do?searchKeyword="+encodeURIComponent(word);
 const word = (id,symbol,name,source,steps,requiresBody=false) => ({
   id,symbol,name,group:"words",source:dictionary(source),steps,requiresBody,

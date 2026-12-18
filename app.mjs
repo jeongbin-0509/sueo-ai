@@ -1,6 +1,6 @@
-import {lessons as handLessons, fingerNames, handConnections, evaluatePose} from "./pose.mjs";
-import {drawReference, drawWordReference} from "./reference.mjs";
-import {wordLessons, WordTracker} from "./words.mjs";
+import {lessons as handLessons, fingerNames, handConnections, evaluatePose} from "./pose.mjs?v=20261218-words2";
+import {drawReference, drawWordReference} from "./reference.mjs?v=20261218-words2";
+import {wordLessons, WordTracker} from "./words.mjs?v=20261218-words2";
 
 const lessons = [...wordLessons, ...handLessons];
 const wordTracker = new WordTracker();
