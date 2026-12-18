@@ -1,5 +1,9 @@
-import {lessons, fingerNames, handConnections, evaluatePose} from "./pose.mjs";
-import {drawReference} from "./reference.mjs";
+import {lessons as handLessons, fingerNames, handConnections, evaluatePose} from "./pose.mjs";
+import {drawReference, drawWordReference} from "./reference.mjs";
+import {wordLessons, WordTracker} from "./words.mjs";
+
+const lessons = [...wordLessons, ...handLessons];
+const wordTracker = new WordTracker();
 
 const $ = id => document.getElementById(id);
 const video = $("camera"), canvas = $("landmarks"), context = canvas.getContext("2d");
@@ -12,6 +16,7 @@ try {
 
 let lessonIndex = 0;
 let handLandmarker = null, modelPromise = null, stream = null;
+let poseLandmarker = null, poseModelPromise = null, bodyLoadError = false, latestBody = null, lastPoseTime = 0;
 let cameraState = "idle", cameraVersion = 0, animation = 0;
 let lastFrameTime = -1, lastInference = 0, lastMatchTime = 0, hold = 0, passed = false;
 
@@ -24,19 +29,21 @@ function setProgress(element,value) {
 }
 function updateProgress() {
   setText($("completedCount"),String(completed.size));
+  setText($("progressTotal")," / "+lessons.length);
   const bar=$("totalProgress");
   bar.style.width=(completed.size/lessons.length*100)+"%";
   bar.setAttribute("aria-valuenow",String(completed.size));
+  bar.setAttribute("aria-valuemax",String(lessons.length));
 }
 function updateChoices() {
   const current=lessons[lessonIndex];
-  for(const tab of [$("numbersTab"),$("lettersTab")]) {
+  for(const tab of [$("wordsTab"),$("numbersTab"),$("lettersTab")]) {
     tab.setAttribute("aria-selected",String(tab.dataset.group === current.group));
   }
   $("lessonChoices").replaceChildren();
   for(const lesson of lessons.filter(item=>item.group===current.group)) {
     const button=document.createElement("button");
-    button.className="lesson-chip";
+    button.className="lesson-chip"+(lesson.group==="words"?" word-chip":"");
     button.type="button";
     button.textContent=lesson.symbol;
     button.dataset.id=lesson.id;
@@ -51,10 +58,16 @@ function updateChoices() {
 }
 function resetFeedback(message) {
   hold=0;passed=false;lastMatchTime=0;
+  wordTracker.reset();
+  const lesson=lessons[lessonIndex];
+  const word=lesson.group==="words";
+  setText($("matchLabel"),word?"동작 진행률":"손 모양 일치도");
+  $("matchBar").setAttribute("aria-label",word?"동작 진행률":"손 모양 일치도");
+  setText($("holdTitle"),word?"동작 단계":"동작 유지");
   $("matchScore").innerHTML="—<span>%</span>";
   setProgress($("matchBar"),0);
   $("holdBar").style.width="0%";
-  setText($("holdLabel"),"0.0 / 1초");
+  setText($("holdLabel"),word?"0 / "+wordTracker.count(lesson.id):"0.0 / 1초");
   $("feedbackIcon").textContent="◎";$("feedbackIcon").classList.remove("success");
   setText($("feedbackMessage"),message);
 }
@@ -62,30 +75,49 @@ function selectLesson(index) {
   lessonIndex=Math.max(0,Math.min(lessons.length-1,index));
   const lesson=lessons[lessonIndex];
   const group=lessons.filter(item=>item.group===lesson.group);
+  const word=lesson.group==="words";
   setText($("referenceSymbol"),lesson.symbol);
   setText($("referenceName"),lesson.name);
   setText($("liveTarget"),"연습 · "+lesson.symbol+" "+lesson.name);
   setText($("lessonCounter"),(group.indexOf(lesson)+1)+" / "+group.length);
-  setText($("lessonDescription"),lesson.instruction);
-  const direction=lesson.orientation==="up"?"위쪽":lesson.orientation==="down"?"아래쪽":lesson.orientation==="side"?"옆쪽":lesson.thumb==="up"?"엄지 위쪽":"엄지 옆쪽";
-  setText($("artCaption"),"한 손 · "+direction);
-  $("referenceCanvas").setAttribute("aria-label",lesson.symbol+" "+lesson.name+" 손 모양. "+lesson.instruction);
+  $("lessonDescription").hidden=word;
+  $("wordSteps").hidden=!word;
+  $("wordSource").hidden=!word;
+  $("fingerList").hidden=word;
+  $("referenceCanvas").parentElement.classList.toggle("word-art",word);
+  $("referenceCanvas").setAttribute("aria-label",lesson.symbol+" "+lesson.name+". "+lesson.instruction);
   $("lessonComplete").hidden=!completed.has(lesson.id);
   $("prevLesson").disabled=lessonIndex===0;
   $("nextLesson").disabled=lessonIndex===lessons.length-1;
   $("fingerList").replaceChildren();
-  const tags=[{name:"엄지",state:lesson.thumb==="pinch"?"맞대기":lesson.thumb==="tucked"?"접기":"펴기"}];
-  lesson.fingers.forEach((state,index)=>tags.push({name:fingerNames[index],state:state===null?"맞대기":state?"펴기":"접기"}));
-  for(const tag of tags){
-    const item=document.createElement("span");
-    item.className="finger-tag "+(tag.state==="펴기"?"open":tag.state==="맞대기"?"contact":"");
-    item.textContent=tag.name+" "+tag.state;
-    $("fingerList").append(item);
+  if(word){
+    $("wordSteps").replaceChildren();
+    for(const step of lesson.steps){const item=document.createElement("li");item.textContent=step;$("wordSteps").append(item);}
+    $("wordSource").href=lesson.source;
+    setText($("artCaption"),"수어 동작 안내");
+    setText($("tipText"),"얼굴과 어깨, 양손이 카메라에 함께 보이도록 조금 떨어져 연습하세요.");
+    drawWordReference($("referenceCanvas"),lesson);
+    if(cameraState==="active"&&lesson.requiresBody&&!poseLandmarker){bodyLoadError=false;loadPoseModel().catch(()=>{bodyLoadError=true;});}
+  }else{
+    setText($("lessonDescription"),lesson.instruction);
+    const direction=lesson.orientation==="up"?"위쪽":lesson.orientation==="down"?"아래쪽":lesson.orientation==="side"?"옆쪽":lesson.thumb==="up"?"엄지 위쪽":"엄지 옆쪽";
+    setText($("artCaption"),"한 손 · "+direction);
+    setText($("tipText"),"손 전체가 카메라에 보이게 하고 밝은 곳에서 연습하세요. 왼손과 오른손 모두 가능해요.");
+    const tags=[{name:"엄지",state:lesson.thumb==="pinch"?"맞대기":lesson.thumb==="tucked"?"접기":"펴기"}];
+    lesson.fingers.forEach((state,index)=>tags.push({name:fingerNames[index],state:state===null?"맞대기":state?"펴기":"접기"}));
+    for(const tag of tags){
+      const item=document.createElement("span");
+      item.className="finger-tag "+(tag.state==="펴기"?"open":tag.state==="맞대기"?"contact":"");
+      item.textContent=tag.name+" "+tag.state;
+      $("fingerList").append(item);
+    }
+    drawReference($("referenceCanvas"),lesson);
   }
-  updateChoices();drawReference($("referenceCanvas"),lesson);
+  latestBody=null;lastPoseTime=0;
+  updateChoices();
   resetFeedback(cameraState==="active"?"선택한 동작을 따라 해 보세요.":"카메라를 켜면 실시간 피드백이 표시돼요.");
 }
-for(const tab of [$("numbersTab"),$("lettersTab")]) tab.addEventListener("click",()=>selectLesson(lessons.findIndex(lesson=>lesson.group===tab.dataset.group)));
+for(const tab of [$("wordsTab"),$("numbersTab"),$("lettersTab")]) tab.addEventListener("click",()=>selectLesson(lessons.findIndex(lesson=>lesson.group===tab.dataset.group)));
 $("prevLesson").addEventListener("click",()=>selectLesson(lessonIndex-1));
 $("nextLesson").addEventListener("click",()=>selectLesson(lessonIndex+1));
 
@@ -114,11 +146,23 @@ async function loadModel() {
     const wasmPath=new URL("./vendor/wasm",import.meta.url).href;
     const modelPath=new URL("./vendor/hand_landmarker.task",import.meta.url).href;
     const vision=await FilesetResolver.forVisionTasks(wasmPath);
-    const options={baseOptions:{modelAssetPath:modelPath,delegate:"CPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5};
+    const options={baseOptions:{modelAssetPath:modelPath,delegate:"CPU"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5};
     handLandmarker=await HandLandmarker.createFromOptions(vision,options);
     return handLandmarker;
   })();
   try{return await modelPromise;}catch(error){modelPromise=null;throw error;}
+}
+
+async function loadPoseModel(){
+  if(poseLandmarker)return poseLandmarker;
+  if(poseModelPromise)return poseModelPromise;
+  poseModelPromise=(async()=>{
+    const {FilesetResolver,PoseLandmarker}=await import("./vendor/vision_bundle.mjs");
+    const vision=await FilesetResolver.forVisionTasks(new URL("./vendor/wasm",import.meta.url).href);
+    poseLandmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:new URL("./vendor/pose_landmarker_lite.task",import.meta.url).href,delegate:"CPU"},runningMode:"VIDEO",numPoses:1});
+    return poseLandmarker;
+  })();
+  try{return await poseModelPromise;}catch(error){poseModelPromise=null;throw error;}
 }
 
 function stopCameraTracks(){
@@ -126,6 +170,7 @@ function stopCameraTracks(){
   stream=null;
   video.srcObject=null;
   cameraView.classList.remove("preparing");
+  latestBody=null;lastPoseTime=0;
   cancelAnimationFrame(animation);
   context.clearRect(0,0,canvas.width,canvas.height);
 }
@@ -157,13 +202,16 @@ async function startCamera(){
     await video.play();
     if(version!==cameraVersion)return;
     changeCameraState("loading","AI 모델을 준비 중이에요","처음에는 모델을 내려받는 데 잠시 걸릴 수 있어요.");
+    bodyLoadError=false;
     await loadModel();
+    if(lessons[lessonIndex].requiresBody)await loadPoseModel();
     if(version!==cameraVersion)return;
     canvas.width=video.videoWidth;canvas.height=video.videoHeight;
     lastFrameTime=-1;lastInference=0;
     cameraView.classList.remove("preparing");
     changeCameraState("active");
-    resetFeedback("손을 카메라 화면 안에 보여 주세요.");
+    if(lessons[lessonIndex].requiresBody&&!poseLandmarker)loadPoseModel().catch(()=>{bodyLoadError=true;});
+    resetFeedback(lessons[lessonIndex].group==="words"?"얼굴과 양손이 보이도록 자세를 잡아 주세요.":"손을 카메라 화면 안에 보여 주세요.");
     animation=requestAnimationFrame(detectFrame);
   }catch(error){
     if(version!==cameraVersion)return;
@@ -178,10 +226,18 @@ $("stopCamera").addEventListener("click",stopCamera);
 window.addEventListener("pagehide",()=>{++cameraVersion;stopCameraTracks();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&cameraState==="active")stopCamera();});
 
-function drawLandmarks(points){
+function drawLandmarks(hands,body){
   context.clearRect(0,0,canvas.width,canvas.height);
-  if(!points)return;
   const w=canvas.width,h=canvas.height;
+  if(body){
+    context.save();context.strokeStyle="#d7ffe566";context.lineWidth=Math.max(2,w/300);
+    for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16]]){
+      if((body[a].visibility??1)<.45||(body[b].visibility??1)<.45)continue;
+      context.beginPath();context.moveTo(body[a].x*w,body[a].y*h);context.lineTo(body[b].x*w,body[b].y*h);context.stroke();
+    }
+    context.restore();
+  }
+  for(const points of hands){
   context.save();
   context.lineWidth=Math.max(2,w/270);
   context.lineCap="round";context.strokeStyle="#82f5d7";context.shadowColor="#34ceab";context.shadowBlur=8;
@@ -195,6 +251,7 @@ function drawLandmarks(points){
     context.strokeStyle="#235b51";context.lineWidth=1;context.stroke();
   });
   context.restore();
+  }
 }
 function setMatch(score){
   $("matchScore").innerHTML=score+"<span>%</span>";
@@ -211,8 +268,21 @@ function markComplete(){
   $("holdBar").style.width="100%";setText($("holdLabel"),"완료");
 }
 function processResult(result,now){
+  const lesson=lessons[lessonIndex];
   const points=result.landmarks?.[0];
-  drawLandmarks(points);
+  drawLandmarks(result.landmarks||[],lesson.requiresBody?latestBody:null);
+  if(lesson.group==="words"){
+    if(passed)return;
+    if(lesson.requiresBody&&!poseLandmarker){
+      setText($("feedbackMessage"),bodyLoadError?"상체 인식 모델을 준비하지 못했어요. 카메라를 다시 켜 주세요.":"상체 인식 AI를 준비하고 있어요.");return;
+    }
+    const evaluation=wordTracker.evaluate(lesson,result,latestBody,video.videoWidth/video.videoHeight,now);
+    setMatch(evaluation.score);setText($("feedbackMessage"),evaluation.message);
+    $("holdBar").style.width=evaluation.score+"%";
+    setText($("holdLabel"),evaluation.step+" / "+evaluation.count);
+    if(evaluation.matched)markComplete();
+    return;
+  }
   if(!points){
     if(!passed){
       hold=0;lastMatchTime=0;setMatch(0);
@@ -221,7 +291,8 @@ function processResult(result,now){
     }
     return;
   }
-  const evaluation=evaluatePose(lessons[lessonIndex],points,result.worldLandmarks?.[0],video.videoWidth/video.videoHeight);
+  const evaluations=result.landmarks.map((hand,index)=>evaluatePose(lesson,hand,result.worldLandmarks?.[index],video.videoWidth/video.videoHeight)).filter(Boolean);
+  const evaluation=evaluations.sort((a,b)=>Number(b.matched)-Number(a.matched)||b.score-a.score)[0];
   if(!evaluation)return;
   if(passed)return;
   setMatch(evaluation.score);
@@ -239,7 +310,12 @@ function detectFrame(now){
   if(video.readyState>=2&&video.currentTime!==lastFrameTime&&now-lastInference>=45){
     if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}
     lastFrameTime=video.currentTime;lastInference=now;
-    try{processResult(handLandmarker.detectForVideo(video,now),now);}
+    try{
+      if(lessons[lessonIndex].requiresBody&&poseLandmarker&&now-lastPoseTime>=100){
+        latestBody=poseLandmarker.detectForVideo(video,now).landmarks?.[0]||null;lastPoseTime=now;
+      }
+      processResult(handLandmarker.detectForVideo(video,now),now);
+    }
     catch(error){
       ++cameraVersion;stopCameraTracks();changeCameraState("error","AI 인식 중 오류가 발생했어요","다시 카메라를 켜서 시도해 주세요.");
       resetFeedback("AI 인식이 일시 중지되었어요.");console.error("Hand detection:",error);return;

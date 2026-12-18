@@ -12,12 +12,12 @@ export const lessons = [
   makeLesson("n7", "7", "일곱", "numbers", [1,1,0,0], "side", "up", "검지와 중지를 옆으로 펴고 엄지는 위를 향하게 하세요."),
   makeLesson("n8", "8", "여덟", "numbers", [1,1,1,0], "side", "up", "검지, 중지, 약지는 옆으로 펴고 엄지는 위를 향하게 하세요."),
   makeLesson("n9", "9", "아홉", "numbers", [1,1,1,1], "side", "up", "네 손가락을 옆으로 가지런히 펴고 엄지는 위로 세우세요."),
-  makeLesson("j1", "ㄱ", "기역", "letters", [1,0,0,0], "down", "tucked", "손등이 보이게 돌려 검지만 아래로 향하도록 펴세요."),
+  makeLesson("j1", "ㄱ", "기역", "letters", [1,0,0,0], "down", "side", "손등이 보이게 돌려 검지를 아래로, 엄지를 옆으로 향하게 펴세요."),
   makeLesson("j2", "ㄴ", "니은", "letters", [1,0,0,0], "side", "up", "검지를 옆으로, 엄지를 위로 펴고 다른 손가락을 접으세요."),
   makeLesson("j3", "ㄷ", "디귿", "letters", [1,1,0,0], "side", "tucked", "검지와 중지를 옆으로 가지런히 펴고 다른 손가락은 접으세요."),
   makeLesson("j4", "ㄹ", "리을", "letters", [1,1,1,0], "side", "tucked", "검지, 중지, 약지를 옆으로 펴고 엄지와 새끼손가락은 접으세요."),
   makeLesson("j5", "ㅂ", "비읍", "letters", [1,1,1,1], "up", "tucked", "엄지를 손바닥 쪽으로 접고 네 손가락을 붙여 위로 펴세요.", { spread: "closed" }),
-  makeLesson("j6", "ㅅ", "시옷", "letters", [1,1,0,0], "down", "tucked", "손등이 보이게 검지와 중지를 아래로 펴고 나머지는 접으세요."),
+  makeLesson("j6", "ㅅ", "시옷", "letters", [1,1,0,0], "down", "tucked", "손등이 보이게 검지와 중지를 아래로 벌려 펴고 나머지는 접으세요."),
   makeLesson("j7", "ㅇ", "이응", "letters", [null,1,1,1], "up", "pinch", "엄지와 검지 끝을 맞대어 동그라미를 만들고 나머지 손가락은 펴세요."),
   makeLesson("j8", "ㅎ", "히읗", "letters", [0,0,0,0], null, "up", "네 손가락을 주먹처럼 쥐고 엄지만 위로 세우세요.")
 ];

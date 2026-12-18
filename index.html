@@ -21,16 +21,17 @@
 </header>
 <main class="container main">
   <section class="intro">
-    <div><h1>손끝으로 배우는 한국수어</h1><p>손 모양을 보고 따라 하면 AI가 실시간으로 연습을 도와줘요.</p></div>
+    <div><h1>손끝으로 배우는 한국수어</h1><p>인사와 일상 단어부터 지문자까지, 카메라로 따라 하며 연습해요.</p></div>
     <div class="progress-card" aria-label="전체 학습 진행률">
-      <div class="progress-top"><span>나의 학습</span><strong><span id="completedCount">0</span><span class="progress-total"> / 17</span></strong></div>
-      <div class="progress-track"><div id="totalProgress" role="progressbar" aria-label="완료한 연습 수" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0"></div></div>
+      <div class="progress-top"><span>나의 학습</span><strong><span id="completedCount">0</span><span class="progress-total" id="progressTotal"> / 24</span></strong></div>
+      <div class="progress-track"><div id="totalProgress" role="progressbar" aria-label="완료한 연습 수" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"></div></div>
     </div>
   </section>
 
   <section class="lesson-nav" aria-label="학습 주제">
     <div class="tabs" role="tablist" aria-label="연습 종류">
-      <button id="numbersTab" role="tab" aria-selected="true" aria-controls="lessonChoices" data-group="numbers">지숫자 <span>숫자</span></button>
+      <button id="wordsTab" role="tab" aria-selected="true" aria-controls="lessonChoices" data-group="words">생활수어 <span>일상 단어</span></button>
+      <button id="numbersTab" role="tab" aria-selected="false" aria-controls="lessonChoices" data-group="numbers">지숫자 <span>숫자</span></button>
       <button id="lettersTab" role="tab" aria-selected="false" aria-controls="lessonChoices" data-group="letters">지문자 <span>한글 자음</span></button>
     </div>
     <div id="lessonChoices" class="lesson-choices" role="tabpanel" aria-label="학습할 손 모양"></div>
@@ -64,10 +65,10 @@
         <div class="live-target" id="liveTarget" hidden></div><div class="live-label" id="liveLabel" hidden><span></span> LIVE</div>
       </div>
       <div class="feedback" id="feedback">
-        <div class="feedback-top"><div><div class="feedback-label">손 모양 일치도</div><strong id="matchScore">—<span>%</span></strong></div><div class="feedback-icon" id="feedbackIcon" aria-hidden="true">◎</div></div>
+        <div class="feedback-top"><div><div class="feedback-label" id="matchLabel">동작 진행률</div><strong id="matchScore">—<span>%</span></strong></div><div class="feedback-icon" id="feedbackIcon" aria-hidden="true">◎</div></div>
         <div class="match-track"><div id="matchBar" role="progressbar" aria-label="손 모양 일치도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
         <div class="feedback-message" id="feedbackMessage" aria-live="polite">카메라를 켜면 실시간 피드백이 표시돼요.</div>
-        <div class="hold-row"><span>동작 유지</span><div class="hold-track"><div id="holdBar"></div></div><strong id="holdLabel">0.0 / 1초</strong></div>
+        <div class="hold-row"><span id="holdTitle">동작 단계</span><div class="hold-track"><div id="holdBar"></div></div><strong id="holdLabel">0.0 / 1초</strong></div>
       </div>
     </article>
 
@@ -82,14 +83,16 @@
       <div class="reference-body">
         <div class="guide-heading"><strong>손 모양 만들기</strong><span id="lessonComplete" class="complete-chip" hidden>✓ 연습 완료</span></div>
         <p id="lessonDescription"></p>
+        <ol class="word-steps" id="wordSteps" hidden></ol>
+        <a class="word-source" id="wordSource" href="#" target="_blank" rel="noopener noreferrer" hidden>공식 수어 그림 및 설명 보기 ↗</a>
         <div class="finger-list" id="fingerList"></div>
-        <div class="tip"><span aria-hidden="true">✦</span><div>손 전체가 카메라에 보이게 하고 밝은 곳에서 연습하세요. 왼손과 오른손 모두 가능해요.</div></div>
+        <div class="tip"><span aria-hidden="true">✦</span><div><span id="tipText">손 전체가 카메라에 보이게 하고 밝은 곳에서 연습하세요.</span></div></div>
         <div class="navigation"><button class="secondary" id="prevLesson">이전 동작</button><button class="primary" id="nextLesson">다음 동작</button></div>
       </div>
     </article>
   </section>
   <footer>
-    <p>기초 손 모양 연습 도구입니다. 실제 한국수어에는 움직임, 위치, 표정도 중요해요.</p>
+    <p>AI가 손 모양과 움직임을 바탕으로 기초 연습을 돕습니다. 수어의 표정과 문법은 별도로 학습해 주세요.</p>
     <div><a href="https://m.korean.go.kr/common/download.do?c_file_name=78b0ea69-78d5-425b-9524-50d9940c6ed5_0.pdf&file_path=reportData&o_file_name=200417+%ED%95%9C%EA%B5%AD%EC%88%98%EC%96%B4+%EB%AC%B8%ED%99%94%ED%95%99%EA%B5%90+%EC%9A%B4%EC%98%81+%EA%B2%B0%EA%B3%BC%EB%B3%B4%EA%B3%A0%EC%84%9C_%EA%B2%8C%EC%8B%9C%EC%9A%A9.pdf#page=69" target="_blank" rel="noopener noreferrer">국립국어원 학습 자료</a><span>·</span><a href="https://sldict.korean.go.kr/" target="_blank" rel="noopener noreferrer">한국수어사전</a><span>·</span><a href="https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web" target="_blank" rel="noopener noreferrer">MediaPipe AI</a></div>
   </footer>
 </main>
