@@ -174,3 +174,6 @@ footer a{color:#678575;text-decoration:underline;text-underline-offset:3px;white
   footer{font-size:11px;gap:7px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.loading-indicator>span{animation:none}}
+/* Keep the camera within its card when its minimum height exceeds the aspect ratio. */
+.camera-view{width:calc(100% - 32px)}
+@media(max-width:860px){.camera-view{width:calc(100% - 24px)}}
