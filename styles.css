@@ -177,3 +177,6 @@ footer a{color:#678575;text-decoration:underline;text-underline-offset:3px;white
 /* Keep the camera within its card when its minimum height exceeds the aspect ratio. */
 .camera-view{width:calc(100% - 32px)}
 @media(max-width:860px){.camera-view{width:calc(100% - 24px)}}
+
+.camera-view.preparing #camera{display:block;opacity:.22}
+.live-target{position:absolute;top:24px;left:24px;padding:6px 9px;border-radius:7px;color:#e3f8ed;background:#173f36c9;font-size:12px;font-weight:750;z-index:5}

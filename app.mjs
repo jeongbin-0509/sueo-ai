@@ -64,6 +64,7 @@ function selectLesson(index) {
   const group=lessons.filter(item=>item.group===lesson.group);
   setText($("referenceSymbol"),lesson.symbol);
   setText($("referenceName"),lesson.name);
+  setText($("liveTarget"),"연습 · "+lesson.symbol+" "+lesson.name);
   setText($("lessonCounter"),(group.indexOf(lesson)+1)+" / "+group.length);
   setText($("lessonDescription"),lesson.instruction);
   const direction=lesson.orientation==="up"?"위쪽":lesson.orientation==="down"?"아래쪽":lesson.orientation==="side"?"옆쪽":lesson.thumb==="up"?"엄지 위쪽":"엄지 옆쪽";
@@ -99,6 +100,7 @@ function changeCameraState(state,title,message) {
   $("startCamera").hidden=state==="loading" || state==="active";
   $("loadingIndicator").hidden=state!=="loading";
   $("liveLabel").hidden=state!=="active";
+  $("liveTarget").hidden=state!=="active";
   cameraView.classList.toggle("on",state==="active");
   if(title)setText($("cameraLayerTitle"),title);
   if(message)setText($("cameraLayerText"),message);
@@ -123,6 +125,7 @@ function stopCameraTracks(){
   if(stream)stream.getTracks().forEach(track=>track.stop());
   stream=null;
   video.srcObject=null;
+  cameraView.classList.remove("preparing");
   cancelAnimationFrame(animation);
   context.clearRect(0,0,canvas.width,canvas.height);
 }
@@ -150,6 +153,7 @@ async function startCamera(){
     if(version!==cameraVersion){newStream.getTracks().forEach(track=>track.stop());return;}
     stream=newStream;
     video.srcObject=stream;
+    cameraView.classList.add("preparing");
     await video.play();
     if(version!==cameraVersion)return;
     changeCameraState("loading","AI 모델을 준비 중이에요","처음에는 모델을 내려받는 데 잠시 걸릴 수 있어요.");
@@ -157,6 +161,7 @@ async function startCamera(){
     if(version!==cameraVersion)return;
     canvas.width=video.videoWidth;canvas.height=video.videoHeight;
     lastFrameTime=-1;lastInference=0;
+    cameraView.classList.remove("preparing");
     changeCameraState("active");
     resetFeedback("손을 카메라 화면 안에 보여 주세요.");
     animation=requestAnimationFrame(detectFrame);

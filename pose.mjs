@@ -65,7 +65,7 @@ export function extractFeatures(landmarks, worldLandmarks, aspectRatio = 1) {
   const thumbVector = vector(image[2],image[4]);
   const thumbLong = distance(points[2],points[4])/palmLength;
   const thumbOpen = range(thumbReach,.35,.72)*.6 + range(thumbLong,.36,.65)*.4;
-  const thumbTucked = 1-range(thumbReach,.33,.73);
+  const thumbTucked = 1-range(thumbReach,.37,.80);
   const pinch = distance(points[4],points[8])/palmLength;
   const directions = fingertips.map(tip => vector(image[tip-3],image[tip]));
   const palmDirection = vector(image[0],image[9]);
