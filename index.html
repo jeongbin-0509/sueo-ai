@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f8f4">
+<title>손말 AI · 한국수어 연습</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="container top-inner">
+    <a href="./" class="brand" aria-label="손말 AI 홈">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M10 25V14.5c0-1.6 2.6-1.9 3-.1l.8 3.3V6.6c0-2.2 3.2-2.2 3.2 0v8.9l2-7.3c.6-2 3.4-1.1 2.9.7l-1.5 7.2 2.3-4.2c1-1.7 3.6-.5 2.7 1.3l-4.2 9.1a7.6 7.6 0 0 1-7 4.7H12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6h3M6.5 4.5v3M25 23h3M26.5 21.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span>손말<span class="brand-ai">AI</span></span>
+    </a>
+    <div class="privacy"><span class="privacy-icon">◉</span> 영상은 내 기기에서만 분석</div>
+  </div>
+</header>
+<main class="container main">
+  <section class="intro">
+    <div><h1>손끝으로 배우는 한국수어</h1><p>손 모양을 보고 따라 하면 AI가 실시간으로 연습을 도와줘요.</p></div>
+    <div class="progress-card" aria-label="전체 학습 진행률">
+      <div class="progress-top"><span>나의 학습</span><strong><span id="completedCount">0</span><span class="progress-total"> / 17</span></strong></div>
+      <div class="progress-track"><div id="totalProgress" role="progressbar" aria-label="완료한 연습 수" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0"></div></div>
+    </div>
+  </section>
+
+  <section class="lesson-nav" aria-label="학습 주제">
+    <div class="tabs" role="tablist" aria-label="연습 종류">
+      <button id="numbersTab" role="tab" aria-selected="true" aria-controls="lessonChoices" data-group="numbers">지숫자 <span>숫자</span></button>
+      <button id="lettersTab" role="tab" aria-selected="false" aria-controls="lessonChoices" data-group="letters">지문자 <span>한글 자음</span></button>
+    </div>
+    <div id="lessonChoices" class="lesson-choices" role="tabpanel" aria-label="학습할 손 모양"></div>
+  </section>
+
+  <section class="workspace" aria-label="AI 수어 연습">
+    <article class="camera-card">
+      <div class="card-head">
+        <div class="head-title"><span class="head-icon camera-mini" aria-hidden="true"></span><h2>AI 손 인식</h2></div>
+        <div class="camera-tools"><span class="status-chip" id="cameraStatus"><span></span> 대기 중</span><button class="text-button" id="stopCamera" hidden>카메라 끄기</button></div>
+      </div>
+      <div class="camera-view" id="cameraView">
+        <video id="camera" autoplay playsinline muted aria-label="실시간 카메라"></video>
+        <canvas id="landmarks" aria-hidden="true"></canvas>
+        <div class="camera-corner top-left"></div><div class="camera-corner top-right"></div><div class="camera-corner bottom-left"></div><div class="camera-corner bottom-right"></div>
+        <div class="camera-layer" id="cameraLayer">
+          <div class="camera-graphic" aria-hidden="true">
+            <svg viewBox="0 0 116 116" fill="none">
+              <circle cx="58" cy="58" r="48" stroke="#4c7973" stroke-opacity=".65" stroke-dasharray="3 7"/>
+              <path d="M19 41V23h18M79 23h18v18M19 75v18h18M79 93h18V75" stroke="#8ce3ca" stroke-width="2" stroke-linecap="round"/>
+              <path d="m54 91-17-18-9-22 8-3 11 16V26l8-3 5 5v31l7-24 7-1 3 5-2 22 6-10 7 1 3 5-5 20-15 15z" fill="#82c8ae" fill-opacity=".10" stroke="#81ceba" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="m54 91 1-30 5-33m-5 33 19-22m-19 22 32-4m-32 4-19-13m19 13 16 31" stroke="#8ce3ca" stroke-width="1.6" stroke-linecap="round"/>
+              <g fill="#a0f3dc"><circle cx="54" cy="91" r="3.5"/><circle cx="55" cy="61" r="4"/><circle cx="60" cy="28" r="3.3"/><circle cx="74" cy="39" r="3.3"/><circle cx="87" cy="57" r="3.3"/><circle cx="36" cy="48" r="3.3"/><circle cx="71" cy="92" r="3.3"/></g>
+            </svg>
+          </div>
+          <h3 id="cameraLayerTitle">카메라를 켜고 시작해요</h3>
+          <p id="cameraLayerText">카메라 앞으로 손을 내밀면<br>AI가 손가락 관절을 인식해요.</p>
+          <button class="camera-button" id="startCamera"><span class="camera-mini" aria-hidden="true"></span> 카메라 켜기</button>
+          <div class="loading-indicator" id="loadingIndicator" hidden><span></span> AI 준비 중</div>
+        </div>
+        <div class="live-label" id="liveLabel" hidden><span></span> LIVE</div>
+      </div>
+      <div class="feedback" id="feedback">
+        <div class="feedback-top"><div><div class="feedback-label">손 모양 일치도</div><strong id="matchScore">—<span>%</span></strong></div><div class="feedback-icon" id="feedbackIcon" aria-hidden="true">◎</div></div>
+        <div class="match-track"><div id="matchBar" role="progressbar" aria-label="손 모양 일치도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+        <div class="feedback-message" id="feedbackMessage" aria-live="polite">카메라를 켜면 실시간 피드백이 표시돼요.</div>
+        <div class="hold-row"><span>동작 유지</span><div class="hold-track"><div id="holdBar"></div></div><strong id="holdLabel">0.0 / 1초</strong></div>
+      </div>
+    </article>
+
+    <article class="reference-card">
+      <div class="card-head reference-head"><div class="head-title"><span class="head-icon book-icon" aria-hidden="true">▤</span><h2>따라 해 보세요</h2></div><span id="lessonCounter" class="lesson-counter"></span></div>
+      <div class="reference-art">
+        <div class="reference-name"><strong id="referenceSymbol">1</strong><span id="referenceName">하나</span></div>
+        <div class="art-grid" aria-hidden="true"></div>
+        <canvas id="referenceCanvas" role="img" aria-label="선택된 수어 손 모양"></canvas>
+        <div class="art-caption" id="artCaption">한 손 · 위쪽</div>
+      </div>
+      <div class="reference-body">
+        <div class="guide-heading"><strong>손 모양 만들기</strong><span id="lessonComplete" class="complete-chip" hidden>✓ 연습 완료</span></div>
+        <p id="lessonDescription"></p>
+        <div class="finger-list" id="fingerList"></div>
+        <div class="tip"><span aria-hidden="true">✦</span><div>손 전체가 카메라에 보이게 하고 밝은 곳에서 연습하세요. 왼손과 오른손 모두 가능해요.</div></div>
+        <div class="navigation"><button class="secondary" id="prevLesson">이전 동작</button><button class="primary" id="nextLesson">다음 동작 <span aria-hidden="true">›</span></button></div>
+      </div>
+    </article>
+  </section>
+  <footer>
+    <p>기초 손 모양 연습 도구입니다. 실제 한국수어에는 움직임, 위치, 표정도 중요해요.</p>
+    <div><a href="https://m.korean.go.kr/common/download.do?c_file_name=78b0ea69-78d5-425b-9524-50d9940c6ed5_0.pdf&file_path=reportData&o_file_name=200417+%ED%95%9C%EA%B5%AD%EC%88%98%EC%96%B4+%EB%AC%B8%ED%99%94%ED%95%99%EA%B5%90+%EC%9A%B4%EC%98%81+%EA%B2%B0%EA%B3%BC%EB%B3%B4%EA%B3%A0%EC%84%9C_%EA%B2%8C%EC%8B%9C%EC%9A%A9.pdf#page=69" target="_blank" rel="noopener noreferrer">국립국어원 학습 자료</a><span>·</span><a href="https://sldict.korean.go.kr/" target="_blank" rel="noopener noreferrer">한국수어사전</a><span>·</span><a href="https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web" target="_blank" rel="noopener noreferrer">MediaPipe AI</a></div>
+  </footer>
+</main>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
